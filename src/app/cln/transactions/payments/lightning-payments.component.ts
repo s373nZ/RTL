@@ -140,6 +140,28 @@ export class CLNLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
     return payment.is_group || false;
   }
 
+  getLastAttemptDate(payment: Payment): number {
+    // For grouped payments (MPP), find the latest created_at among all parts
+    if (payment.mpps && payment.mpps.length > 0) {
+      let lastTimestamp = 0;
+      for (const mpp of payment.mpps) {
+        const mppTime = mpp.created_at || 0;
+        if (mppTime > lastTimestamp) {
+          lastTimestamp = mppTime;
+        }
+      }
+      return lastTimestamp > 0 ? lastTimestamp : (payment.created_at || 0);
+    }
+    return payment.created_at || 0;
+  }
+
+  getAttemptsCount(payment: Payment): number {
+    if (payment.mpps && payment.mpps.length > 0) {
+      return payment.mpps.length;
+    }
+    return payment.total_parts || 1;
+  }
+
   onSendPayment(): boolean | void {
     if (!this.paymentRequest) {
       return true;
@@ -335,7 +357,7 @@ export class CLNLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
       let rowToFilter = '';
       switch (this.selFilterBy) {
         case 'all':
-          rowToFilter = ((rowData.created_at) ? this.datePipe.transform(new Date(rowData.created_at * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() : '') + ((rowData.bolt12) ? 'bolt12' : (rowData.bolt11) ? 'bolt11' : 'keysend') + JSON.stringify(rowData).toLowerCase();
+          rowToFilter = (this.datePipe.transform(new Date(this.getLastAttemptDate(rowData) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '') + ((rowData.bolt12) ? 'bolt12' : (rowData.bolt11) ? 'bolt11' : 'keysend') + JSON.stringify(rowData).toLowerCase();
           break;
 
         case 'status':
@@ -343,7 +365,11 @@ export class CLNLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
           break;
 
         case 'created_at':
-          rowToFilter = this.datePipe.transform(new Date((rowData[this.selFilterBy] || 0) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          rowToFilter = this.datePipe.transform(new Date(this.getLastAttemptDate(rowData) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          break;
+
+        case 'attempts':
+          rowToFilter = this.getAttemptsCount(rowData).toString();
           break;
 
         case 'msatoshi_sent':
@@ -376,6 +402,12 @@ export class CLNLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
 
         case 'msatoshi':
           return data['amount_msat'];
+
+        case 'created_at':
+          return this.getLastAttemptDate(data);
+
+        case 'attempts':
+          return this.getAttemptsCount(data);
 
         default:
           return (data[sortHeaderId] && isNaN(data[sortHeaderId])) ? data[sortHeaderId].toLocaleLowerCase() : data[sortHeaderId] ? +data[sortHeaderId] : null;

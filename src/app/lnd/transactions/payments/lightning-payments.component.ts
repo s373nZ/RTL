@@ -304,6 +304,28 @@ export class LightningPaymentsComponent implements OnInit, AfterViewInit, OnDest
     return payment.htlcs && payment.htlcs.length > 1;
   }
 
+  getLastAttemptDate(payment: Payment): number {
+    if (!payment.htlcs || payment.htlcs.length === 0) {
+      return payment.creation_date || 0;
+    }
+    // Find the latest resolve_time_ns among all HTLCs
+    let lastTimestampNs = 0;
+    for (const htlc of payment.htlcs) {
+      const resolveTime = +(htlc.resolve_time_ns || 0);
+      const attemptTime = +(htlc.attempt_time_ns || 0);
+      const htlcTime = resolveTime > 0 ? resolveTime : attemptTime;
+      if (htlcTime > lastTimestampNs) {
+        lastTimestampNs = htlcTime;
+      }
+    }
+    // Convert nanoseconds to seconds (for consistency with creation_date)
+    return lastTimestampNs > 0 ? Math.floor(lastTimestampNs / 1000000000) : (payment.creation_date || 0);
+  }
+
+  getAttemptsCount(payment: Payment): number {
+    return payment.htlcs ? payment.htlcs.length : 1;
+  }
+
   resetData() {
     this.paymentDecoded = {};
     this.paymentRequest = '';
@@ -456,7 +478,7 @@ export class LightningPaymentsComponent implements OnInit, AfterViewInit, OnDest
       let rowToFilter = '';
       switch (this.selFilterBy) {
         case 'all':
-          rowToFilter = ((rowData.creation_date) ? this.datePipe.transform(new Date(rowData.creation_date * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() : '') + JSON.stringify(rowData).toLowerCase();
+          rowToFilter = (this.datePipe.transform(new Date(this.getLastAttemptDate(rowData) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '') + JSON.stringify(rowData).toLowerCase();
           break;
 
         case 'status':
@@ -465,7 +487,11 @@ export class LightningPaymentsComponent implements OnInit, AfterViewInit, OnDest
           break;
 
         case 'creation_date':
-          rowToFilter = this.datePipe.transform(new Date((rowData[this.selFilterBy] || 0) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          rowToFilter = this.datePipe.transform(new Date(this.getLastAttemptDate(rowData) * 1000), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          break;
+
+        case 'attempts':
+          rowToFilter = this.getAttemptsCount(rowData).toString();
           break;
 
         case 'failure_reason':
@@ -492,6 +518,12 @@ export class LightningPaymentsComponent implements OnInit, AfterViewInit, OnDest
       switch (sortHeaderId) {
         case 'hops':
           return (data.htlcs.length && data.htlcs[0] && data.htlcs[0].route && data.htlcs[0].route.hops && data.htlcs[0].route.hops.length) ? data.htlcs[0].route.hops.length : 0;
+
+        case 'creation_date':
+          return this.getLastAttemptDate(data);
+
+        case 'attempts':
+          return this.getAttemptsCount(data);
 
         default:
           return (data[sortHeaderId] && isNaN(data[sortHeaderId])) ? data[sortHeaderId].toLocaleLowerCase() : data[sortHeaderId] ? +data[sortHeaderId] : null;

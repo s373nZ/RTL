@@ -153,11 +153,15 @@ export class ECLLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
       let rowToFilter = '';
       switch (this.selFilterBy) {
         case 'all':
-          rowToFilter = ((rowData.firstPartTimestamp) ? this.datePipe.transform(new Date(rowData.firstPartTimestamp), 'dd/MMM/y HH:mm')?.toLowerCase() : '') + JSON.stringify(rowData).toLowerCase();
+          rowToFilter = (this.datePipe.transform(new Date(this.getLastAttemptDate(rowData)), 'dd/MMM/y HH:mm')?.toLowerCase() || '') + JSON.stringify(rowData).toLowerCase();
           break;
 
         case 'firstPartTimestamp':
-          rowToFilter = this.datePipe.transform(new Date(rowData.firstPartTimestamp || 0), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          rowToFilter = this.datePipe.transform(new Date(this.getLastAttemptDate(rowData)), 'dd/MMM/y HH:mm')?.toLowerCase() || '';
+          break;
+
+        case 'attempts':
+          rowToFilter = this.getAttemptsCount(rowData).toString();
           break;
 
         default:
@@ -175,7 +179,7 @@ export class ECLLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
       switch (sortHeaderId) {
         case 'firstPartTimestamp':
           this.commonService.sortByKey(data.parts, 'timestamp', 'number', this.sort?.direction);
-          return data.firstPartTimestamp;
+          return this.getLastAttemptDate(data);
 
         case 'id':
           this.commonService.sortByKey(data.parts, 'id', 'string', this.sort?.direction);
@@ -188,6 +192,9 @@ export class ECLLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
         case 'recipientAmount':
           this.commonService.sortByKey(data.parts, 'amount', 'number', this.sort?.direction);
           return data.recipientAmount;
+
+        case 'attempts':
+          return this.getAttemptsCount(data);
 
         default:
           return (data[sortHeaderId] && isNaN(data[sortHeaderId])) ? data[sortHeaderId].toLocaleLowerCase() : data[sortHeaderId] ? +data[sortHeaderId] : null;
@@ -342,6 +349,25 @@ export class ECLLightningPaymentsComponent implements OnInit, AfterViewInit, OnD
 
   is_group(index: number, payment: PaymentSent): boolean {
     return payment.parts && payment.parts.length > 1;
+  }
+
+  getLastAttemptDate(payment: PaymentSent): number {
+    // For payments with multiple parts, find the latest timestamp among all parts
+    if (payment.parts && payment.parts.length > 0) {
+      let lastTimestamp = 0;
+      for (const part of payment.parts) {
+        const partTime = part.timestamp || 0;
+        if (partTime > lastTimestamp) {
+          lastTimestamp = partTime;
+        }
+      }
+      return lastTimestamp > 0 ? lastTimestamp : (payment.firstPartTimestamp || 0);
+    }
+    return payment.firstPartTimestamp || 0;
+  }
+
+  getAttemptsCount(payment: PaymentSent): number {
+    return payment.parts ? payment.parts.length : 1;
   }
 
   onPaymentClick(selPayment: PaymentSent) {

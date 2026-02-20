@@ -46,7 +46,11 @@
         <table #table mat-table fxFlex="colWidth" matSort [matSortActive]="tableSetting.sortBy" [matSortDirection]="tableSetting.sortOrder" [dataSource]="payments" [ngClass]="{'error-border': errorMessage !== ''}">
           <ng-container matColumnDef="firstPartTimestamp">
             <th *matHeaderCellDef mat-header-cell mat-sort-header>Date/Time</th>
-            <td *matCellDef="let payment" mat-cell>{{payment?.firstPartTimestamp | date:'dd/MMM/y HH:mm'}}</td>
+            <td *matCellDef="let payment" mat-cell>{{getLastAttemptDate(payment) | date:'dd/MMM/y HH:mm'}}</td>
+          </ng-container>
+          <ng-container matColumnDef="attempts">
+            <th *matHeaderCellDef mat-header-cell mat-sort-header arrowPosition="before">Attempts</th>
+            <td *matCellDef="let payment" mat-cell><span fxLayoutAlign="end center">{{getAttemptsCount(payment)}}</span></td>
           </ng-container>
           <ng-container matColumnDef="id">
             <th *matHeaderCellDef mat-header-cell mat-sort-header>ID</th>
@@ -125,11 +129,20 @@
         <ng-container matColumnDef="group_firstPartTimestamp">
           <td *matCellDef="let payment" mat-cell>
             <span fxLayoutAlign="start center" class="part-row-span">
-              Total Attempts: {{payment?.parts?.length || 0}}
+              {{getLastAttemptDate(payment) | date:'dd/MMM/y HH:mm'}}
             </span>
             <ng-container *ngIf="payment?.is_expanded">
               <span *ngFor="let part of payment?.parts" fxLayoutAlign="start center" class="part-row-span">
                 {{part.timestamp | date:'dd/MMM/y HH:mm'}}
+              </span>
+            </ng-container>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="group_attempts">
+          <td *matCellDef="let payment" mat-cell>
+            <span fxLayoutAlign="end center" class="part-row-span">{{getAttemptsCount(payment)}}</span>
+            <ng-container *ngIf="payment?.is_expanded">
+              <span *ngFor="let part of payment?.parts" fxLayoutAlign="end center" class="part-row-span">
               </span>
             </ng-container>
           </td>

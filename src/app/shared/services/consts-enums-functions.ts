@@ -846,7 +846,7 @@ export const CLN_PAGE_DEFS: CLNPageDefinitions = {
   transactions: {
     payments: {
       maxColumns: 7,
-      allowedColumns: [{ column:'created_at', label: 'Created At' }, { column:'type' }, { column:'payment_hash' }, { column:'bolt11', label: 'Invoice' }, { column:'destination' }, { column:'memo' },
+      allowedColumns: [{ column:'created_at', label: 'Date' }, { column:'attempts', label: 'Attempts' }, { column:'type' }, { column:'payment_hash' }, { column:'bolt11', label: 'Invoice' }, { column:'destination' }, { column:'memo' },
       { column:'label' }, { column:'msatoshi_sent', label: 'Sats Sent' }, { column:'msatoshi', label: 'Sats Received' }]
     },
     invoices: {
@@ -1070,7 +1070,7 @@ export const LND_PAGE_DEFS: LNDPageDefinitions = {
   transactions: {
     payments: {
       maxColumns: 8,
-      allowedColumns: [{ column:'creation_date' }, { column:'payment_hash' }, { column:'payment_request' }, { column:'payment_preimage' },
+      allowedColumns: [{ column:'creation_date', label: 'Date' }, { column:'attempts', label: 'Attempts' }, { column:'payment_hash' }, { column:'payment_request' }, { column:'payment_preimage' },
       { column:'description' }, { column:'description_hash' }, { column:'failure_reason' }, { column:'payment_index' }, { column:'fee' }, { column:'value' },
       { column:'hops' }]
     },
@@ -1221,7 +1221,7 @@ export const ECL_PAGE_DEFS: ECLPageDefinitions = {
   transactions: {
     payments: {
       maxColumns: 7,
-      allowedColumns: [{ column:'firstPartTimestamp', label: 'Date/Time' }, { column:'id' }, { column:'recipientNodeId', label: 'Destination Node ID' }, { column:'recipientNodeAlias', label: 'Destination' },
+      allowedColumns: [{ column:'firstPartTimestamp', label: 'Date/Time' }, { column:'attempts', label: 'Attempts' }, { column:'id' }, { column:'recipientNodeId', label: 'Destination Node ID' }, { column:'recipientNodeAlias', label: 'Destination' },
       { column:'description' }, { column:'paymentHash' }, { column:'paymentPreimage', label: 'Preimage' }, { column:'recipientAmount', label: 'Amount' }]
     },
     invoices: {
